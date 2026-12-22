@@ -1,0 +1,1 @@
+{"name":"thevorcellos-site","private":true,"scripts":{"build":"node scripts/decode-assets.js"}}
