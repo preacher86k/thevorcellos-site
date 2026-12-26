@@ -450,7 +450,12 @@ section{padding:72px 0}
 .enquiry .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
 .btn.outline-light{background:transparent;color:var(--paper);border-color:rgba(244,244,241,.4)}
 .btn.outline-light:hover{border-color:var(--paper);background:transparent;color:var(--paper)}
-.enquiry .mail-note{margin-top:16px;font-size:13px;color:rgba(244,244,241,.5)}
+.enquiry .brief-status{margin-top:16px;font-size:14.5px;line-height:1.55;color:rgba(244,244,241,.88);min-height:1.55em}
+.enquiry .contact-err{display:none;margin-top:10px;font-size:13px;color:#f0b7a4}
+.enquiry.contact-invalid .contact-err{display:block}
+.field.contact-invalid input{border-color:#e88a6d}
+.enquiry button:disabled{opacity:.55;cursor:default}
+.enquiry input:disabled,.enquiry textarea:disabled{opacity:.6}
 
 /* footer */
 footer{background:var(--ink);color:rgba(244,244,241,.6);border-top:1px solid rgba(244,244,241,.14);padding:30px 0 calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));position:relative;z-index:1}
@@ -1454,33 +1459,35 @@ body.nav-open .nav-overlay-links a:nth-child(6){animation-delay:.25s}
           <a href="mailto:partnerships@circlerslab.com.ng">partnerships@circlerslab.com.ng</a>
         </div>
       </div>
-      <div class="enquiry">
+      <form class="enquiry" id="briefForm" novalidate>
         <h3>What do you need?</h3>
         <div class="chips" role="group" aria-label="Choose what you need">
-          <button class="chip route-chip" data-route="Creative Production" aria-pressed="true">Creative Production</button>
-          <button class="chip route-chip" data-route="Virtual Talent" aria-pressed="false">Virtual Talent</button>
-          <button class="chip route-chip" data-route="Both routes" aria-pressed="false">Both</button>
-          <button class="chip route-chip" data-route="Not sure yet" aria-pressed="false">Not sure yet</button>
+          <button type="button" class="chip route-chip" data-route="Creative Production" aria-pressed="true">Creative Production</button>
+          <button type="button" class="chip route-chip" data-route="Virtual Talent" aria-pressed="false">Virtual Talent</button>
+          <button type="button" class="chip route-chip" data-route="Both routes" aria-pressed="false">Both</button>
+          <button type="button" class="chip route-chip" data-route="Not sure yet" aria-pressed="false">Not sure yet</button>
         </div>
         <h3>Package</h3>
         <div class="chips" role="group" aria-label="Choose a package">
-          <button class="chip tier-chip" data-tier="Creative Test" aria-pressed="false">Creative Test</button>
-          <button class="chip tier-chip" data-tier="Editorial Campaign" aria-pressed="true">Editorial Campaign</button>
-          <button class="chip tier-chip" data-tier="Signature Campaign" aria-pressed="false">Signature Campaign</button>
-          <button class="chip tier-chip" data-tier="Creative Partner" aria-pressed="false">Creative Partner</button>
+          <button type="button" class="chip tier-chip" data-tier="Creative Test" aria-pressed="false">Creative Test</button>
+          <button type="button" class="chip tier-chip" data-tier="Editorial Campaign" aria-pressed="true">Editorial Campaign</button>
+          <button type="button" class="chip tier-chip" data-tier="Signature Campaign" aria-pressed="false">Signature Campaign</button>
+          <button type="button" class="chip tier-chip" data-tier="Creative Partner" aria-pressed="false">Creative Partner</button>
         </div>
+        <div class="field"><label for="f-brand">Your brand</label><input id="f-brand" type="text" autocomplete="organization" placeholder="Brand name"></div>
         <div class="field-row">
-          <div class="field"><label for="f-brand">Your brand</label><input id="f-brand" type="text" autocomplete="organization" placeholder="Brand name"></div>
-          <div class="field" id="field-email"><label for="f-email">Email <span class="req" aria-hidden="true">*</span></label><input id="f-email" type="email" autocomplete="email" placeholder="you@brand.com" required aria-describedby="err-email"><p class="err" id="err-email" role="alert">Please add a valid email so we can reply.</p></div>
+          <div class="field" id="field-email"><label for="f-email">Email</label><input id="f-email" type="email" autocomplete="email" placeholder="you@brand.com" aria-describedby="err-email err-contact"><p class="err" id="err-email" role="alert">Please add a valid email so we can reply.</p></div>
+          <div class="field" id="field-phone"><label for="f-phone">Phone / WhatsApp</label><input id="f-phone" type="tel" autocomplete="tel" placeholder="Your number" aria-describedby="err-contact"></div>
         </div>
+        <p class="contact-err" id="err-contact" role="alert">Please add an email or a phone / WhatsApp number so we can reply.</p>
         <div class="field" id="field-brief"><label for="f-brief">Tell us about the work <span class="req" aria-hidden="true">*</span></label><textarea id="f-brief" placeholder="Your collection, colours, date, and where the work will appear…" required aria-describedby="err-brief"></textarea><p class="err" id="err-brief" role="alert">Please add a few lines about your collection and date.</p></div>
         <div class="row">
-          <a class="btn light" id="mailBtn" href="mailto:partnerships@circlerslab.com.ng">Send by email</a>
+          <button class="btn light" id="sendBriefBtn" type="submit">Send your brief</button>
           <button class="btn outline-light" id="copyBriefBtn" type="button">Copy your message</button>
           <button class="btn outline-light" id="copyBtn" type="button">Copy email</button>
         </div>
-        <p class="mail-note" id="mailNote">This opens your email app with your message ready. Nothing sends until you press send.</p>
-      </div>
+        <p class="brief-status" id="briefStatus" role="status" aria-live="polite"></p>
+      </form>
     </div>
     <footer>
       <div class="wrap foot">
@@ -1623,8 +1630,11 @@ body.nav-open .nav-overlay-links a:nth-child(6){animation-delay:.25s}
     });
   });
 
-  // brief enquiry — composes a mailto; nothing is sent from the page
-  var mail=document.getElementById('mailBtn');
+  // brief enquiry — submits in-page to BRIEF_ENDPOINT; no mail app opens
+  const BRIEF_ENDPOINT = "https://script.google.com/macros/s/AKfycbyl4OobHnn38E87XphU5pqPHyGFBX9MDux4G77lf1LzR4FYgf-P3Aq6TVLUzBPvfuz7/exec";
+  var briefForm=document.getElementById('briefForm');
+  var sendBtn=document.getElementById('sendBriefBtn');
+  var briefStatus=document.getElementById('briefStatus');
   var state={route:'Creative Production',tier:'Editorial Campaign'};
   function val(id){var el=document.getElementById(id);return el?el.value.trim():'';}
   function compose(){
@@ -1632,22 +1642,10 @@ body.nav-open .nav-overlay-links a:nth-child(6){animation-delay:.25s}
     document.querySelectorAll('.tier-chip').forEach(function(c){c.setAttribute('aria-pressed',c.dataset.tier===state.tier?'true':'false');});
     document.querySelectorAll('.tier-pick').forEach(function(c){c.setAttribute('aria-pressed',c.dataset.tier===state.tier?'true':'false');});
     document.querySelectorAll('.station').forEach(function(c){c.classList.toggle('selected',c.dataset.tier===state.tier);});
-    var subject='The Vorcellos message — '+state.route+' · '+state.tier+(val('f-brand')?' · '+val('f-brand'):'');
-    var lines=[
-      'Route: '+state.route,
-      'Package: '+state.tier,
-      'Brand: '+val('f-brand'),
-      'Email: '+val('f-email'),
-      '',
-      'About the work:',
-      val('f-brief')
-    ];
-    mail.href='mailto:partnerships@circlerslab.com.ng?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\n'));
   }
   function goContact(){document.getElementById('contact').scrollIntoView({behavior:'smooth'});}
   document.querySelectorAll('.route-chip').forEach(function(c){c.addEventListener('click',function(){state.route=c.dataset.route;compose();});});
   document.querySelectorAll('.tier-chip').forEach(function(c){c.addEventListener('click',function(){state.tier=c.dataset.tier;compose();});});
-  ['f-brand','f-email','f-brief'].forEach(function(id){document.getElementById(id).addEventListener('input',compose);});
   document.querySelectorAll('.route-pick').forEach(function(b){
     b.addEventListener('click',function(e){e.preventDefault();state.route=b.dataset.route;compose();goContact();});
   });
@@ -1811,33 +1809,67 @@ body.nav-open .nav-overlay-links a:nth-child(6){animation-delay:.25s}
     });
   }
 
-  // validation — email + brief required before the mail app opens
+  // validation — brief required, plus an email or a phone / WhatsApp
+  // number to reply to; a filled-in email must look valid
   function briefText(){
     return ['To: partnerships@circlerslab.com.ng',
       'Subject: The Vorcellos enquiry — '+state.route+' · '+state.tier+(val('f-brand')?' · '+val('f-brand'):''),
       '','Route: '+state.route,'Package: '+state.tier,
-      'Brand: '+val('f-brand'),'Email: '+val('f-email'),'','About the work:',val('f-brief')].join('\n');
+      'Brand: '+val('f-brand'),'Email: '+val('f-email'),'Phone / WhatsApp: '+val('f-phone'),'','About the work:',val('f-brief')].join('\n');
   }
   function validate(focusFirst){
-    var emailOk=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('f-email'));
+    var email=val('f-email'),phone=val('f-phone');
+    var emailOk=!email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    var contactOk=!!(email||phone);
     var briefOk=val('f-brief').length>=3;
     document.getElementById('field-email').classList.toggle('invalid',!emailOk);
+    document.getElementById('field-email').classList.toggle('contact-invalid',!contactOk);
+    document.getElementById('field-phone').classList.toggle('contact-invalid',!contactOk);
+    briefForm.classList.toggle('contact-invalid',!contactOk);
     document.getElementById('field-brief').classList.toggle('invalid',!briefOk);
-    document.getElementById('f-email').setAttribute('aria-invalid',emailOk?'false':'true');
+    document.getElementById('f-email').setAttribute('aria-invalid',(emailOk&&contactOk)?'false':'true');
+    document.getElementById('f-phone').setAttribute('aria-invalid',contactOk?'false':'true');
     document.getElementById('f-brief').setAttribute('aria-invalid',briefOk?'false':'true');
-    if(focusFirst&&(!emailOk||!briefOk)){
-      document.getElementById(emailOk?'f-brief':'f-email').focus();
+    if(focusFirst&&(!emailOk||!contactOk||!briefOk)){
+      document.getElementById((!emailOk||!contactOk)?'f-email':'f-brief').focus();
     }
-    return emailOk&&briefOk;
+    return emailOk&&contactOk&&briefOk;
   }
-  mail.addEventListener('click',function(e){
-    compose();
-    if(!validate(true)){e.preventDefault();}
+  function setBriefDisabled(disabled){
+    briefForm.querySelectorAll('input,textarea,button').forEach(function(el){el.disabled=disabled;});
+  }
+  function briefNotLive(){
+    setBriefDisabled(false);
+    sendBtn.textContent='Send your brief';
+    briefStatus.textContent='Sending is not live yet — your brief has not been sent. Please use “Copy your message” above and send it to partnerships@circlerslab.com.ng.';
+  }
+  briefForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    if(!validate(true))return;
+    if(!BRIEF_ENDPOINT){briefNotLive();return;}
+    setBriefDisabled(true);
+    sendBtn.textContent='Sending…';
+    briefStatus.textContent='';
+    fetch(BRIEF_ENDPOINT,{
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({
+        brand:val('f-brand'),
+        email:val('f-email'),
+        phone:val('f-phone'),
+        brief:val('f-brief'),
+        source:'thevorcellos.com.ng brief form'
+      })
+    }).then(function(res){
+      if(!res.ok)throw new Error('Brief endpoint returned '+res.status);
+      ['f-brand','f-email','f-phone','f-brief'].forEach(function(id){document.getElementById(id).value='';});
+      sendBtn.textContent='Send your brief';
+      briefStatus.textContent='Thank you — your brief is in. We reply from partnerships@circlerslab.com.ng.';
+    }).catch(briefNotLive);
   });
-  ['f-email','f-brief'].forEach(function(id){
+  ['f-email','f-phone','f-brief'].forEach(function(id){
     document.getElementById(id).addEventListener('input',function(){
-      var f=document.getElementById('field-'+id.slice(2));
-      if(f.classList.contains('invalid'))validate(false);
+      if(briefForm.querySelector('.invalid,.contact-invalid'))validate(false);
     });
   });
 
@@ -1866,7 +1898,7 @@ body.nav-open .nav-overlay-links a:nth-child(6){animation-delay:.25s}
     copyText('partnerships@circlerslab.com.ng','Email address copied');
   });
   document.getElementById('copyBriefBtn').addEventListener('click',function(){
-    if(!validate(true)){showToast('Add your email and a few lines first');return;}
+    if(!validate(true)){showToast('Add a contact route and a few lines first');return;}
     copyText(briefText(),'Message copied — paste it anywhere');
   });
 
